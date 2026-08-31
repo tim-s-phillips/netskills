@@ -1,5 +1,6 @@
 mod events;
 mod history;
+mod oui;
 mod tools;
 
 // Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
@@ -21,7 +22,8 @@ pub fn run() {
             tools::mtr::run_mtr,
             tools::dns::run_dns,
             tools::whois::run_whois,
-            tools::portscan::run_portscan
+            tools::portscan::run_portscan,
+            tools::arp::run_arp
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
