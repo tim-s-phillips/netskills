@@ -16,7 +16,8 @@ pub fn run() {
             greet,
             history::load_recent_targets,
             history::save_recent_targets,
-            tools::ping::run_ping
+            tools::ping::run_ping,
+            tools::traceroute::run_traceroute
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
