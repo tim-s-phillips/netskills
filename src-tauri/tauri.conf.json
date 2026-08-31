@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "netskills-scaffold",
+  "productName": "netskills",
   "version": "0.1.0",
-  "identifier": "com.phantom.netskills-scaffold",
+  "identifier": "com.netskills.app",
   "build": {
     "beforeDevCommand": "npm run dev",
     "devUrl": "http://localhost:1420",
@@ -12,7 +12,7 @@
   "app": {
     "windows": [
       {
-        "title": "netskills-scaffold",
+        "title": "netskills",
         "width": 800,
         "height": 600
       }

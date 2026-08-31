@@ -2,5 +2,5 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 fn main() {
-    netskills_scaffold_lib::run()
+    netskills_lib::run()
 }
