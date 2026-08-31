@@ -170,7 +170,36 @@ v1 does not persist past panel results, only the target list.
 
 ## 8. Out of scope / future ideas
 
-Subnet calculator, full result history with export, shared/multi-device
-NOC dashboard mode, packet capture, SNMP walk, speedtest, TLS/certificate
-checker, GeoIP lookup. Any of these would be a follow-up spec, not part of
-this implementation plan.
+### v2 candidates (pain-point-prioritized, 2026-09-01)
+
+Identified from actually using v1. Ordered by expected daily-use impact —
+not commitments, each would get its own brainstorm/spec before build:
+
+1. **Result history/log** — closing a panel or quitting the app currently
+   loses everything; no way to check "was this host slow 20 minutes ago
+   too?" or paste a result into a ticket. A lightweight per-target log
+   (last N runs, exportable/copyable) is the highest-priority gap, since
+   most of the ideas below build on having history to look back at rather
+   than being useful standalone.
+2. **Bulk-target / sweep mode** — the unified target bar only ever targets
+   one host. Real NOC/lab work is often "check these 10 hosts": paste a
+   list or a CIDR range and sweep with ping/ARP for host discovery or mass
+   status checks.
+3. **Subnet calculator** — pure CIDR math (network/broadcast/usable
+   range/host count), no subprocess or privilege complexity at all. Was in
+   the original deferred list below; promoted here since it's one of the
+   most-reached-for tools for VLSM/lab planning.
+4. **Copy/export from any panel** — no way to grab an MTR table or DNS
+   record set as text without retyping it. A "copy as text" action per
+   panel closes a small but real daily-friction gap.
+5. **Persistent workspace** — the dashboard doesn't remember which panels
+   were open across restarts (only the recent-targets list persists via
+   `history.rs`). Worth it if "the same N tools against the same M hosts"
+   turns out to be a recurring session shape.
+
+### Previously deferred, not currently prioritized
+
+Shared/multi-device NOC dashboard mode, packet capture, SNMP walk,
+speedtest, TLS/certificate checker, GeoIP lookup. Any of these — and the
+v2 candidates above — would be a follow-up spec, not part of this
+implementation plan.
