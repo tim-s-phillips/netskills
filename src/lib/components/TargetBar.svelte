@@ -36,33 +36,46 @@
     target = value;
     showSuggestions = false;
   }
+
+  // Hides the dropdown only when focus actually leaves the input+list group, so a
+  // keyboard user can Tab from the input into a suggestion and press Enter. A blind
+  // timeout would tear the list down before they got there.
+  function handleFocusOut(
+    event: FocusEvent & { currentTarget: EventTarget & HTMLDivElement },
+  ) {
+    const next = event.relatedTarget;
+    if (next instanceof Node && event.currentTarget.contains(next)) return;
+    showSuggestions = false;
+  }
 </script>
 
 <div class="target-bar flex items-center gap-2 border-b border-border bg-card px-4 py-3 relative">
-  <input
-    class="flex-1 max-w-md rounded bg-background border border-border px-3 py-1.5 font-mono text-sm text-foreground placeholder:text-muted focus:outline-none focus:ring-1 focus:ring-accent"
-    type="text"
-    placeholder="hostname or IP"
-    bind:value={target}
-    onfocus={() => (showSuggestions = true)}
-    onblur={() => setTimeout(() => (showSuggestions = false), 150)}
-  />
+  <div class="relative flex-1 max-w-md" onfocusout={handleFocusOut}>
+    <input
+      class="w-full rounded bg-background border border-border px-3 py-1.5 font-mono text-sm text-foreground placeholder:text-muted focus:outline-none focus:ring-1 focus:ring-accent"
+      type="text"
+      placeholder="hostname or IP"
+      bind:value={target}
+      onfocus={() => (showSuggestions = true)}
+    />
 
-  {#if showSuggestions && $recentTargets.length > 0}
-    <ul class="absolute top-full left-4 mt-1 w-64 max-w-md rounded border border-border bg-card shadow-lg z-10 font-mono text-sm">
-      {#each $recentTargets as recent (recent)}
-        <li>
-          <button
-            type="button"
-            class="w-full text-left px-3 py-1.5 text-foreground hover:bg-background cursor-pointer"
-            onmousedown={() => selectSuggestion(recent)}
-          >
-            {recent}
-          </button>
-        </li>
-      {/each}
-    </ul>
-  {/if}
+    {#if showSuggestions && $recentTargets.length > 0}
+      <ul class="absolute top-full left-0 mt-1 w-full rounded border border-border bg-card shadow-lg z-10 font-mono text-sm">
+        {#each $recentTargets as recent (recent)}
+          <li>
+            <button
+              type="button"
+              class="w-full text-left px-3 py-1.5 text-foreground hover:bg-background cursor-pointer focus:outline-none focus:bg-background focus:ring-1 focus:ring-accent"
+              onmousedown={() => selectSuggestion(recent)}
+              onclick={() => selectSuggestion(recent)}
+            >
+              {recent}
+            </button>
+          </li>
+        {/each}
+      </ul>
+    {/if}
+  </div>
 
   <div class="flex gap-1.5">
     {#each tools as tool (tool.name)}
