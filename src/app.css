@@ -1,0 +1,27 @@
+@import "tailwindcss";
+
+@theme {
+  --color-background: #0F172A;
+  --color-card: #1B2336;
+  --color-border: #475569;
+  --color-foreground: #F8FAFC;
+  --color-muted: #94A3B8;
+  --color-accent: #22C55E;
+  --color-destructive: #EF4444;
+
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --font-sans: "IBM Plex Sans", ui-sans-serif, sans-serif;
+}
+
+:root {
+  color-scheme: dark;
+}
+
+body {
+  @apply bg-background text-foreground font-sans antialiased;
+  margin: 0;
+}
+
+* {
+  @apply border-border;
+}
