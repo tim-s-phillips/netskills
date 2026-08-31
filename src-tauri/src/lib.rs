@@ -19,7 +19,8 @@ pub fn run() {
             tools::ping::run_ping,
             tools::traceroute::run_traceroute,
             tools::mtr::run_mtr,
-            tools::dns::run_dns
+            tools::dns::run_dns,
+            tools::whois::run_whois
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
