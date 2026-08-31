@@ -45,8 +45,12 @@ pub async fn run_traceroute(
     target: String,
     registry: tauri::State<'_, crate::binaries::PanelProcessRegistry>,
 ) -> Result<(), String> {
+    // `-q 1` pins traceroute to a single probe per hop. Without it traceroute
+    // defaults to 3 probes and prints them all on one line, which `parse_hop_line`
+    // (and the captured fixture it is tested against) does not model — a hop whose
+    // first probe times out would then be misread as a fully unreachable hop.
     let mut child = Command::new("traceroute")
-        .args(["-n", &target])
+        .args(["-n", "-q", "1", &target])
         .stdout(std::process::Stdio::piped())
         .spawn()
         .map_err(|e| format!("failed to start traceroute: {e}"))?;

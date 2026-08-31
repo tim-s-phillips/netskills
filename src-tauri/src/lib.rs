@@ -4,6 +4,8 @@ mod history;
 mod oui;
 mod tools;
 
+use tauri::Manager;
+
 // Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
 #[tauri::command]
 fn greet(name: &str) -> String {
@@ -29,6 +31,15 @@ pub fn run() {
             tools::portscan::run_portscan,
             tools::arp::run_arp
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running tauri application");
+        .build(tauri::generate_context!())
+        .expect("error while building tauri application")
+        .run(|app_handle, event| {
+            // Panel-scoped cleanup happens in kill_panel_process when a panel closes;
+            // this covers quitting the app outright while panels are still streaming.
+            if matches!(event, tauri::RunEvent::Exit) {
+                binaries::kill_all_panel_processes(
+                    &app_handle.state::<binaries::PanelProcessRegistry>(),
+                );
+            }
+        });
 }

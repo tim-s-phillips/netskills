@@ -117,7 +117,7 @@ impl MtrAggregator {
 
 use crate::events::emit_line;
 use tauri::AppHandle;
-use tokio::io::{AsyncBufReadExt, BufReader};
+use tokio::io::{AsyncBufReadExt, AsyncReadExt, BufReader};
 use tokio::process::Command;
 
 #[tauri::command]
@@ -130,6 +130,7 @@ pub async fn run_mtr(
     let mut child = Command::new("mtr")
         .args(["--raw", "-n", &target])
         .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::piped())
         .spawn()
         .map_err(|e| format!("failed to start mtr: {e}"))?;
 
@@ -138,6 +139,18 @@ pub async fn run_mtr(
     }
 
     let stdout = child.stdout.take().ok_or("no stdout handle")?;
+    let stderr = child.stderr.take().ok_or("no stderr handle")?;
+
+    // Drain stderr concurrently: mtr's common failure (missing cap_net_raw on
+    // mtr-packet) writes to stderr and exits, and reading it only after the stdout
+    // loop finishes would risk blocking the child on a full stderr pipe.
+    let stderr_task = tokio::spawn(async move {
+        let mut buf = String::new();
+        let mut reader = BufReader::new(stderr);
+        let _ = reader.read_to_string(&mut buf).await;
+        buf
+    });
+
     let mut lines = BufReader::new(stdout).lines();
     let mut aggregator = MtrAggregator::new();
 
@@ -148,10 +161,24 @@ pub async fn run_mtr(
         }
     }
 
-    let _ = child.wait().await;
+    let status = child.wait().await;
     registry.0.lock().unwrap().remove(&panel_id);
-    emit_line(&app, &panel_id, "done", ());
-    Ok(())
+    let status = status.map_err(|e| e.to_string())?;
+
+    if status.success() {
+        emit_line(&app, &panel_id, "done", ());
+        Ok(())
+    } else {
+        let stderr_text = stderr_task.await.unwrap_or_default();
+        let stderr_text = stderr_text.trim();
+        let msg = if stderr_text.is_empty() {
+            format!("mtr exited with status {status}")
+        } else {
+            format!("mtr failed: {stderr_text}")
+        };
+        emit_line(&app, &panel_id, "error", msg.clone());
+        Err(msg)
+    }
 }
 
 #[cfg(test)]
