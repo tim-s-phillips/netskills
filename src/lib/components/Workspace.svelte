@@ -1,6 +1,7 @@
 <script lang="ts">
   import { panels } from "../stores/panels";
   import PanelFrame from "./PanelFrame.svelte";
+  import PingPanel from "./panels/PingPanel.svelte";
 </script>
 
 <div class="workspace flex-1 flex flex-wrap items-start gap-3 p-3 overflow-auto">
@@ -11,9 +12,13 @@
   {/if}
   {#each $panels as panel (panel.id)}
     <PanelFrame {panel}>
-      <span class="text-muted">
-        {panel.tool} panel content — implemented per-tool in Phase 2
-      </span>
+      {#if panel.tool === "ping"}
+        <PingPanel panelId={panel.id} target={panel.target} />
+      {:else}
+        <span class="text-muted">
+          {panel.tool} panel content — implemented per-tool in Phase 2
+        </span>
+      {/if}
     </PanelFrame>
   {/each}
 </div>
