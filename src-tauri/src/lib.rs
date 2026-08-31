@@ -15,7 +15,8 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             greet,
             history::load_recent_targets,
-            history::save_recent_targets
+            history::save_recent_targets,
+            tools::ping::run_ping
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
