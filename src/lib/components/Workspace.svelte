@@ -2,6 +2,7 @@
   import { panels } from "../stores/panels";
   import PanelFrame from "./PanelFrame.svelte";
   import PingPanel from "./panels/PingPanel.svelte";
+  import TraceroutePanel from "./panels/TraceroutePanel.svelte";
 </script>
 
 <div class="workspace flex-1 flex flex-wrap items-start gap-3 p-3 overflow-auto">
@@ -14,6 +15,8 @@
     <PanelFrame {panel}>
       {#if panel.tool === "ping"}
         <PingPanel panelId={panel.id} target={panel.target} />
+      {:else if panel.tool === "traceroute"}
+        <TraceroutePanel panelId={panel.id} target={panel.target} />
       {:else}
         <span class="text-muted">
           {panel.tool} panel content — implemented per-tool in Phase 2
