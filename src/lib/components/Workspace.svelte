@@ -7,6 +7,7 @@
   import DnsPanel from "./panels/DnsPanel.svelte";
   import WhoisPanel from "./panels/WhoisPanel.svelte";
   import PortScanPanel from "./panels/PortScanPanel.svelte";
+  import ArpPanel from "./panels/ArpPanel.svelte";
 </script>
 
 <div class="workspace flex-1 flex flex-wrap items-start gap-3 p-3 overflow-auto">
@@ -29,6 +30,8 @@
         <WhoisPanel panelId={panel.id} target={panel.target} />
       {:else if panel.tool === "portscan"}
         <PortScanPanel panelId={panel.id} target={panel.target} />
+      {:else if panel.tool === "arp"}
+        <ArpPanel panelId={panel.id} target={panel.target} />
       {:else}
         <span class="text-muted">
           {panel.tool} panel content — implemented per-tool in Phase 2
