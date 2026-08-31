@@ -100,6 +100,7 @@ pub async fn run_ping(
     }
 
     let _ = child.wait().await;
+    registry.0.lock().unwrap().remove(&panel_id);
 
     match parse_summary(&full_output) {
         Some(summary) => {

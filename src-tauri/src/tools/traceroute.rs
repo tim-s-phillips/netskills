@@ -64,7 +64,9 @@ pub async fn run_traceroute(
         }
     }
 
-    let status = child.wait().await.map_err(|e| e.to_string())?;
+    let status = child.wait().await;
+    registry.0.lock().unwrap().remove(&panel_id);
+    let status = status.map_err(|e| e.to_string())?;
     if status.success() {
         emit_line(&app, &panel_id, "done", ());
         Ok(())

@@ -149,6 +149,7 @@ pub async fn run_mtr(
     }
 
     let _ = child.wait().await;
+    registry.0.lock().unwrap().remove(&panel_id);
     emit_line(&app, &panel_id, "done", ());
     Ok(())
 }
