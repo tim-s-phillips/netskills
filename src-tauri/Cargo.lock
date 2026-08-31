@@ -2319,6 +2319,7 @@ version = "0.1.0"
 dependencies = [
  "futures-util",
  "hickory-resolver",
+ "libc",
  "regex",
  "serde",
  "serde_json",

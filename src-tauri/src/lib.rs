@@ -1,3 +1,4 @@
+mod binaries;
 mod events;
 mod history;
 mod oui;
@@ -13,10 +14,13 @@ fn greet(name: &str) -> String {
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
+        .manage(binaries::PanelProcessRegistry::default())
         .invoke_handler(tauri::generate_handler![
             greet,
             history::load_recent_targets,
             history::save_recent_targets,
+            binaries::check_required_binaries,
+            binaries::kill_panel_process,
             tools::ping::run_ping,
             tools::traceroute::run_traceroute,
             tools::mtr::run_mtr,

@@ -71,12 +71,21 @@ use tokio::io::{AsyncBufReadExt, BufReader};
 use tokio::process::Command;
 
 #[tauri::command]
-pub async fn run_ping(app: AppHandle, panel_id: String, target: String) -> Result<(), String> {
+pub async fn run_ping(
+    app: AppHandle,
+    panel_id: String,
+    target: String,
+    registry: tauri::State<'_, crate::binaries::PanelProcessRegistry>,
+) -> Result<(), String> {
     let mut child = Command::new("ping")
         .arg(&target)
         .stdout(std::process::Stdio::piped())
         .spawn()
         .map_err(|e| format!("failed to start ping: {e}"))?;
+
+    if let Some(pid) = child.id() {
+        registry.0.lock().unwrap().insert(panel_id.clone(), pid);
+    }
 
     let stdout = child.stdout.take().ok_or("no stdout handle")?;
     let mut lines = BufReader::new(stdout).lines();
