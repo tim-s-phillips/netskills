@@ -1,4 +1,5 @@
 import { writable } from "svelte/store";
+import { invoke } from "@tauri-apps/api/core";
 import type { Panel, PanelStatus, ToolName } from "../types";
 
 export const panels = writable<Panel[]>([]);
@@ -27,6 +28,7 @@ export function addPanel(
 
 export function removePanel(id: string): void {
   panels.update((list) => list.filter((p) => p.id !== id));
+  void invoke("kill_panel_process", { panelId: id });
 }
 
 export function updatePanelStatus(id: string, status: PanelStatus): void {
