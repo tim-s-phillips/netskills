@@ -24,7 +24,7 @@
 ## Task 1: Scaffold the Tauri + Svelte + TypeScript project
 
 **Files:**
-- Create: entire project scaffold under `~/projects/netskills/` (Tauri CLI generates `src-tauri/`, `src/`, `package.json`, `vite.config.ts`, etc.)
+- Create: entire project scaffold under `~/projects/netskills/` (Tauri CLI generates `src-tauri/`, `src/`, `package.json`, `vite.config.js`, etc.)
 
 **Interfaces:**
 - Produces: a working `npm run tauri dev` command that opens a blank Tauri window. All later tasks build inside this scaffold.
@@ -77,12 +77,14 @@ git commit -m "Scaffold Tauri + Svelte + TypeScript project"
 **Files:**
 - Create: `src/app.css`
 - Create: `src/lib/fonts.css`
-- Modify: `src/App.svelte`
-- Modify: `src/main.ts`
-- Modify: `vite.config.ts`
+- Create: `src/routes/+layout.svelte`
+- Modify: `src/routes/+page.svelte`
+- Modify: `vite.config.js`
 
 **Interfaces:**
-- Produces: Tailwind utility classes `bg-background`, `bg-card`, `border-border`, `text-foreground`, `text-muted`, `text-accent`, `text-destructive`, `bg-accent`, `bg-destructive`, `font-mono`, `font-sans` usable by every later component. A `<div class="app-shell">` root in `App.svelte` that all UI mounts into.
+- Produces: Tailwind utility classes `bg-background`, `bg-card`, `border-border`, `text-foreground`, `text-muted`, `text-accent`, `text-destructive`, `bg-accent`, `bg-destructive`, `font-mono`, `font-sans` usable by every later component. A `<div class="app-shell">` root in `+page.svelte` that all UI mounts into.
+
+**Note on project structure:** Task 1's scaffold produced a SvelteKit project (`src/routes/+page.svelte`, `src/routes/+layout.ts`, `vite.config.js` using the `sveltekit()` Vite plugin) — this is the current official `create-tauri-app` `svelte-ts` template, not a bare Vite+Svelte setup. There is no `src/App.svelte` or `src/main.ts`; the single-page app lives at `src/routes/+page.svelte`, and app-wide setup (global CSS imports) goes in a root `src/routes/+layout.svelte`, which doesn't exist yet — this task creates it. netskills has and needs exactly one route — do not add SvelteKit routing beyond this.
 
 - [ ] **Step 1: Install Tailwind v4 and fonts**
 
@@ -94,18 +96,41 @@ npm install @fontsource/jetbrains-mono @fontsource/ibm-plex-sans
 
 - [ ] **Step 2: Wire the Tailwind Vite plugin**
 
-Edit `vite.config.ts` to add the plugin:
+Edit `vite.config.js` to add the plugin alongside the existing `sveltekit()` plugin (do not replace it — SvelteKit's own Vite plugin is what makes routing/the dev server work):
 
-```ts
+```js
 import { defineConfig } from "vite";
-import { svelte } from "@sveltejs/vite-plugin-svelte";
+import { sveltekit } from "@sveltejs/kit/vite";
 import tailwindcss from "@tailwindcss/vite";
 
-export default defineConfig({
-  plugins: [tailwindcss(), svelte()],
-  // ...keep the rest of the existing Tauri-generated config (server, clearScreen, envPrefix, build) unchanged
-});
+// @ts-expect-error process is a nodejs global
+const host = process.env.TAURI_DEV_HOST;
+
+// https://vite.dev/config/
+export default defineConfig(async () => ({
+  plugins: [tailwindcss(), sveltekit()],
+
+  // Vite options tailored for Tauri development and only applied in `tauri dev` or `tauri build`
+  clearScreen: false,
+  server: {
+    port: 1420,
+    strictPort: true,
+    host: host || false,
+    hmr: host
+      ? {
+          protocol: "ws",
+          host,
+          port: 1421,
+        }
+      : undefined,
+    watch: {
+      ignored: ["**/src-tauri/**"],
+    },
+  },
+}));
 ```
+
+(This is the scaffold-generated `vite.config.js` with only `tailwindcss()` added to the plugins array — everything else is unchanged from what Task 1 produced. If Task 1's actual generated file differs from what's shown here in any way beyond the plugins line, preserve its other content and only add `tailwindcss()`.)
 
 - [ ] **Step 3: Create the design tokens file**
 
@@ -154,18 +179,26 @@ Create `src/lib/fonts.css`:
 @import "@fontsource/ibm-plex-sans/600.css";
 ```
 
-- [ ] **Step 5: Wire CSS imports into main.ts**
+- [ ] **Step 5: Create the root layout and wire CSS imports into it**
 
-Edit `src/main.ts`, add at the top before any other imports:
+SvelteKit renders every route through this root layout, so global CSS goes here (there is no `main.ts` in this project structure). Create `src/routes/+layout.svelte`:
 
-```ts
-import "./lib/fonts.css";
-import "./app.css";
+```svelte
+<script lang="ts">
+  import "../lib/fonts.css";
+  import "../app.css";
+
+  let { children } = $props();
+</script>
+
+{@render children()}
 ```
 
-- [ ] **Step 6: Replace the starter App.svelte with a base shell**
+(The existing `src/routes/+layout.ts` — which sets `export const ssr = false` for Tauri's SPA mode — is untouched; this task only adds the sibling `.svelte` file, which SvelteKit uses for the actual rendered layout markup.)
 
-Replace the contents of `src/App.svelte`:
+- [ ] **Step 6: Replace the starter page with a base shell**
+
+Replace the contents of `src/routes/+page.svelte`:
 
 ```svelte
 <script lang="ts">
@@ -647,13 +680,13 @@ Create `src/lib/components/TargetBar.svelte`:
 </div>
 ```
 
-- [ ] **Step 6: Mount TargetBar in App.svelte**
+- [ ] **Step 6: Mount TargetBar in the page**
 
-Edit `src/App.svelte`:
+Edit `src/routes/+page.svelte`:
 
 ```svelte
 <script lang="ts">
-  import TargetBar from "./lib/components/TargetBar.svelte";
+  import TargetBar from "../lib/components/TargetBar.svelte";
 </script>
 
 <main class="app-shell h-screen w-screen flex flex-col bg-background text-foreground">
@@ -686,7 +719,7 @@ git commit -m "Add TargetBar component and recent-targets store"
 **Files:**
 - Create: `src/lib/components/Workspace.svelte`
 - Create: `src/lib/components/PanelFrame.svelte`
-- Modify: `src/App.svelte`
+- Modify: `src/routes/+page.svelte`
 
 **Interfaces:**
 - Consumes: `panels` store, `removePanel` from Task 4.
@@ -763,12 +796,12 @@ Create `src/lib/components/Workspace.svelte`:
 </div>
 ```
 
-- [ ] **Step 3: Mount Workspace in App.svelte**
+- [ ] **Step 3: Mount Workspace in the page**
 
 ```svelte
 <script lang="ts">
-  import TargetBar from "./lib/components/TargetBar.svelte";
-  import Workspace from "./lib/components/Workspace.svelte";
+  import TargetBar from "../lib/components/TargetBar.svelte";
+  import Workspace from "../lib/components/Workspace.svelte";
 </script>
 
 <main class="app-shell h-screen w-screen flex flex-col bg-background text-foreground">
@@ -929,14 +962,14 @@ export function addRecentTarget(target: string): void {
 
 - [ ] **Step 7: Call loadRecentTargets on app start**
 
-Edit `src/App.svelte` to load history on mount:
+Edit `src/routes/+page.svelte` to load history on mount:
 
 ```svelte
 <script lang="ts">
   import { onMount } from "svelte";
-  import TargetBar from "./lib/components/TargetBar.svelte";
-  import Workspace from "./lib/components/Workspace.svelte";
-  import { loadRecentTargets } from "./lib/stores/recentTargets";
+  import TargetBar from "../lib/components/TargetBar.svelte";
+  import Workspace from "../lib/components/Workspace.svelte";
+  import { loadRecentTargets } from "../lib/stores/recentTargets";
 
   onMount(() => {
     void loadRecentTargets();
