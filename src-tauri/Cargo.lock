@@ -2117,7 +2117,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "netskills-scaffold"
+name = "netskills"
 version = "0.1.0"
 dependencies = [
  "serde",
