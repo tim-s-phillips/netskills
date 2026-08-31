@@ -20,7 +20,8 @@ pub fn run() {
             tools::traceroute::run_traceroute,
             tools::mtr::run_mtr,
             tools::dns::run_dns,
-            tools::whois::run_whois
+            tools::whois::run_whois,
+            tools::portscan::run_portscan
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

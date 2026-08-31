@@ -2317,6 +2317,7 @@ dependencies = [
 name = "netskills"
 version = "0.1.0"
 dependencies = [
+ "futures-util",
  "hickory-resolver",
  "regex",
  "serde",
