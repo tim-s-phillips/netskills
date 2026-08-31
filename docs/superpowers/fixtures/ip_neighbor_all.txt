@@ -1,0 +1,5 @@
+192.168.1.160 dev wlp3s0 lladdr 48:9e:9d:98:9a:eb REACHABLE 
+192.168.1.1 dev wlp3s0 lladdr 2a:70:4e:8d:e3:48 REACHABLE 
+192.168.1.97 dev wlp3s0 lladdr 58:05:d9:3e:21:da STALE 
+fe80::5a05:d9ff:fe3e:21da dev wlp3s0 lladdr 58:05:d9:3e:21:da STALE 
+fe80::2870:4eff:fe8d:e348 dev wlp3s0 lladdr 2a:70:4e:8d:e3:48 router REACHABLE 

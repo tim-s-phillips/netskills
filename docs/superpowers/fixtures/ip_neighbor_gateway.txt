@@ -1,0 +1,1 @@
+192.168.1.1 dev wlp3s0 lladdr 2a:70:4e:8d:e3:48 REACHABLE 
