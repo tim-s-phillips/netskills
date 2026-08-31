@@ -31,6 +31,10 @@ and compared without juggling a dozen terminal windows.
 **Target user / platform:** a single user (the author), running locally on
 this Linux/Hyprland desktop. Not a multi-user or remote-access tool.
 
+**v1 platform is Linux only.** Windows is an explicit future goal (not
+v1), noted here so the tool-execution layer is built with that seam in
+mind rather than needing a rewrite later — see §3's Portability note.
+
 ## 3. Architecture
 
 **Tauri app**: Rust backend + web frontend rendered in the OS webview.
@@ -55,6 +59,27 @@ capabilities of its own:**
 `traceroute`) isn't installed, the panel that needs it shows a clear
 inline error with the Arch package name to install, rather than crashing
 or failing silently.
+
+**Portability note (Windows, future):** each row in the table above is
+implemented behind a per-tool trait (e.g. a `ToolRunner` per tool), so a
+Windows backend later means adding a Windows-side implementation of that
+trait, not restructuring the app. Risk varies a lot by tool:
+
+- **No/low risk — already OS-agnostic:** DNS lookup, Whois, Port scan
+  (all native Rust/library code, no shell-out).
+- **Moderate risk — different binary/output format on Windows:** Ping
+  (`ping.exe` output differs from Linux `ping`), Traceroute (Windows
+  `tracert` differs from `traceroute` in flags, default protocol, and
+  output), ARP (Windows has no `ip neighbor` — would use `arp -a` or
+  `Get-NetNeighbor`).
+- **High risk — no standard Windows equivalent:** MTR has no common
+  native Windows CLI. Windows support would likely mean replacing the
+  shell-out approach with a native cross-platform ICMP library (e.g. a
+  Rust ICMP/ping crate) for ping/traceroute/MTR instead of relying on
+  system binaries at all — a real design decision to make explicitly
+  when Windows support is actually scheduled, not solved here.
+
+This is scoped as an architectural seam to keep open, not work to do now.
 
 ## 4. Frontend
 
