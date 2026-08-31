@@ -1,8 +1,8 @@
 [package]
 name = "netskills"
 version = "0.1.0"
-description = "A Tauri App"
-authors = ["you"]
+description = "A unified network diagnostics dashboard for NOC and network engineering work"
+authors = ["tim.s.phillips94@gmail.com"]
 edition = "2021"
 
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
