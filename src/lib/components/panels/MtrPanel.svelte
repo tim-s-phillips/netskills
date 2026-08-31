@@ -19,6 +19,7 @@
   let { panelId, target }: { panelId: string; target: string } = $props();
 
   let hops = $state<HopStats[]>([]);
+  let errorMessage = $state<string | null>(null);
   let unlisteners: UnlistenFn[] = [];
 
   onMount(async () => {
@@ -33,7 +34,22 @@
       }),
     );
 
-    await invoke("run_mtr", { panelId, target });
+    unlisteners.push(
+      await listen<string>(`panel:${panelId}:error`, (event) => {
+        errorMessage = event.payload;
+        updatePanelStatus(panelId, "error");
+      }),
+    );
+
+    // The command can reject before ever emitting a `panel:{id}:error` event
+    // (e.g. spawn failure), so catch it here too rather than leaving the panel
+    // stuck on "running" with an unhandled rejection.
+    try {
+      await invoke("run_mtr", { panelId, target });
+    } catch (err) {
+      errorMessage = String(err);
+      updatePanelStatus(panelId, "error");
+    }
   });
 
   onDestroy(() => {
@@ -74,4 +90,7 @@
       {/each}
     </tbody>
   </table>
+  {#if errorMessage}
+    <div class="text-destructive text-xs mt-2">{errorMessage}</div>
+  {/if}
 </div>
