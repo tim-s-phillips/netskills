@@ -49,7 +49,27 @@
   }
 </script>
 
-<div class="target-bar flex items-center gap-2 border-b border-border bg-card px-4 py-3 relative">
+<div class="target-bar flex items-center gap-3 border-b border-border bg-card px-4 py-3 relative">
+  <div class="flex items-center gap-2 shrink-0" title="netskills">
+    <svg viewBox="0 0 100 100" width="22" height="22" aria-hidden="true">
+      <g stroke="#22C55E" stroke-width="5" stroke-linecap="round" opacity="0.55">
+        <line x1="50" y1="50" x2="20" y2="26" />
+        <line x1="50" y1="50" x2="80" y2="26" />
+        <line x1="50" y1="50" x2="50" y2="82" />
+      </g>
+      <g fill="#22C55E">
+        <circle cx="20" cy="26" r="9" />
+        <circle cx="80" cy="26" r="9" />
+        <circle cx="50" cy="82" r="9" />
+      </g>
+      <circle cx="50" cy="50" r="12" fill="#0F172A" stroke="#22C55E" stroke-width="4" />
+      <circle cx="50" cy="50" r="5" fill="#22C55E" />
+    </svg>
+    <span class="font-sans font-semibold text-sm text-foreground tracking-wide hidden sm:inline">
+      netskills
+    </span>
+  </div>
+
   <div class="relative flex-1 max-w-md" onfocusout={handleFocusOut}>
     <input
       class="w-full rounded bg-background border border-border px-3 py-1.5 font-mono text-sm text-foreground placeholder:text-muted focus:outline-none focus:ring-1 focus:ring-accent"
