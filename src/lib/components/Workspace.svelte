@@ -5,6 +5,7 @@
   import TraceroutePanel from "./panels/TraceroutePanel.svelte";
   import MtrPanel from "./panels/MtrPanel.svelte";
   import DnsPanel from "./panels/DnsPanel.svelte";
+  import WhoisPanel from "./panels/WhoisPanel.svelte";
 </script>
 
 <div class="workspace flex-1 flex flex-wrap items-start gap-3 p-3 overflow-auto">
@@ -23,6 +24,8 @@
         <MtrPanel panelId={panel.id} target={panel.target} />
       {:else if panel.tool === "dns"}
         <DnsPanel panelId={panel.id} target={panel.target} />
+      {:else if panel.tool === "whois"}
+        <WhoisPanel panelId={panel.id} target={panel.target} />
       {:else}
         <span class="text-muted">
           {panel.tool} panel content — implemented per-tool in Phase 2
