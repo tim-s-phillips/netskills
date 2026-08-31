@@ -61,9 +61,14 @@ inline error with the Arch package name to install, rather than crashing
 or failing silently.
 
 **Portability note (Windows, future):** each row in the table above is
-implemented behind a per-tool trait (e.g. a `ToolRunner` per tool), so a
-Windows backend later means adding a Windows-side implementation of that
-trait, not restructuring the app. Risk varies a lot by tool:
+implemented in its own module (`tools::ping`, `tools::traceroute`, etc.),
+so a Windows backend later means adding a `#[cfg(target_os = "windows")]`
+implementation inside that module rather than restructuring the app. A
+shared trait was considered and dropped during implementation planning:
+since a build only ever targets one OS at compile time, there's no runtime
+dispatch to justify — `cfg`-gated code paths within each tool's existing
+module are the idiomatic Rust seam for this, not a trait. Risk varies a lot
+by tool:
 
 - **No/low risk — already OS-agnostic:** DNS lookup, Whois, Port scan
   (all native Rust/library code, no shell-out).

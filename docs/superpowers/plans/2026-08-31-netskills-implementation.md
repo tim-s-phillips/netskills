@@ -195,18 +195,18 @@ git commit -m "Add Technical Dark design tokens, fonts, and base app shell"
 
 ---
 
-## Task 3: Rust — ToolRunner trait and streaming event helper
+## Task 3: Rust — tool module scaffolding and streaming event helper
 
 **Files:**
 - Create: `src-tauri/src/tools/mod.rs`
 - Create: `src-tauri/src/events.rs`
 - Modify: `src-tauri/src/main.rs` (or `src-tauri/src/lib.rs` if the scaffold uses the lib+main split — check which the scaffold generated and use that one)
-- Test: `src-tauri/src/tools/mod.rs` (inline `#[cfg(test)]`)
+- Test: `src-tauri/src/events.rs` (inline `#[cfg(test)]`)
 
 **Interfaces:**
 - Produces:
-  - `pub trait ToolRunner` in `tools::mod` — the seam every tool (and, later, a Windows implementation) implements against.
-  - `pub fn emit_line(app: &AppHandle, panel_id: &str, event_suffix: &str, payload: impl Serialize)` in `events` — every streaming tool task uses this to push structured events named `panel:{panel_id}:{event_suffix}`.
+  - `tools::mod` declaring the 7 tool submodules (`arp`, `dns`, `mtr`, `ping`, `portscan`, `traceroute`, `whois`) — each is an empty stub here, filled in by its own task (8-14). This module boundary is the portability seam noted in spec §3: a future Windows build adds `#[cfg(target_os = "windows")]` branches inside each tool's existing module rather than restructuring the app. (An earlier draft of this plan used a shared `ToolRunner` trait for this; dropped during pre-flight review since a build only ever targets one OS at compile time, so there's no runtime dispatch to justify a trait — plain `cfg`-gated modules are the idiomatic Rust seam here.)
+  - `pub fn event_name(panel_id: &str, suffix: &str) -> String` and `pub fn emit_line(app: &AppHandle, panel_id: &str, event_suffix: &str, payload: impl Serialize)` in `events` — every streaming tool task uses `emit_line` to push structured events named `panel:{panel_id}:{event_suffix}`.
 - Consumes: nothing (this is foundational).
 
 - [ ] **Step 1: Add tokio with the features later tasks need**
@@ -217,13 +217,11 @@ cargo add tokio --features process,net,time,rt-multi-thread,macros,io-util,sync
 cargo add regex
 ```
 
-- [ ] **Step 2: Write the ToolRunner trait with a test double**
+- [ ] **Step 2: Declare the tool submodules**
 
 Create `src-tauri/src/tools/mod.rs`:
 
 ```rust
-use serde::Serialize;
-
 pub mod arp;
 pub mod dns;
 pub mod mtr;
@@ -231,53 +229,9 @@ pub mod ping;
 pub mod portscan;
 pub mod traceroute;
 pub mod whois;
-
-/// Every diagnostic tool implements this. It's the seam that keeps a future
-/// Windows backend additive: a Windows build swaps the implementation behind
-/// this trait rather than restructuring callers.
-pub trait ToolRunner {
-    /// Structured result type this tool produces (or streams incrementally).
-    type Output: Serialize + Clone + Send + 'static;
-
-    /// Human-readable name shown in error messages, e.g. "traceroute".
-    fn name(&self) -> &'static str;
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    struct FakeTool;
-
-    #[derive(Clone, serde::Serialize)]
-    struct FakeOutput {
-        value: u32,
-    }
-
-    impl ToolRunner for FakeTool {
-        type Output = FakeOutput;
-
-        fn name(&self) -> &'static str {
-            "fake"
-        }
-    }
-
-    #[test]
-    fn tool_runner_name_is_accessible() {
-        let tool = FakeTool;
-        assert_eq!(tool.name(), "fake");
-    }
-}
 ```
 
-- [ ] **Step 3: Run the test to verify it passes (trait compiles)**
-
-```bash
-cd ~/projects/netskills/src-tauri
-cargo test tool_runner_name_is_accessible
-```
-
-Expected: this fails to compile first because `tools::arp`, `tools::dns`, etc. don't exist yet. Create empty stub modules to get it green:
+Create the empty stub files it references:
 
 ```bash
 mkdir -p src/tools
@@ -286,15 +240,7 @@ for f in arp dns mtr ping portscan traceroute whois; do
 done
 ```
 
-Re-run:
-
-```bash
-cargo test tool_runner_name_is_accessible
-```
-
-Expected: PASS (1 test).
-
-- [ ] **Step 4: Write the event-emission helper**
+- [ ] **Step 3: Write the failing test for event-name formatting**
 
 Create `src-tauri/src/events.rs`:
 
@@ -302,6 +248,35 @@ Create `src-tauri/src/events.rs`:
 use serde::Serialize;
 use tauri::{AppHandle, Emitter};
 
+pub fn event_name(panel_id: &str, suffix: &str) -> String {
+    format!("panel:{panel_id}:{suffix}")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn formats_the_panel_event_name() {
+        assert_eq!(event_name("abc-123", "reply"), "panel:abc-123:reply");
+    }
+}
+```
+
+- [ ] **Step 4: Run the test to verify it fails, then passes**
+
+```bash
+cd ~/projects/netskills/src-tauri
+cargo test events::
+```
+
+Expected: PASS immediately (this task's implementation was written alongside its test since the logic is a one-line format string) — confirm `formats_the_panel_event_name` passes.
+
+- [ ] **Step 5: Add the event-emission helper that wraps it**
+
+Append to `src-tauri/src/events.rs`:
+
+```rust
 /// Emits a structured event for one panel's stream, named `panel:{panel_id}:{suffix}`.
 /// All streaming tools (ping, traceroute, mtr) push updates through this so the
 /// frontend only ever needs to know the panel_id it's listening for.
@@ -311,20 +286,20 @@ pub fn emit_line<T: Serialize + Clone>(
     event_suffix: &str,
     payload: T,
 ) {
-    let event_name = format!("panel:{panel_id}:{event_suffix}");
-    if let Err(err) = app.emit(&event_name, payload) {
-        tracing::warn!("failed to emit {event_name}: {err}");
+    let name = event_name(panel_id, event_suffix);
+    if let Err(err) = app.emit(&name, payload) {
+        tracing::warn!("failed to emit {name}: {err}");
     }
 }
 ```
 
-- [ ] **Step 5: Add tracing for the warn! call**
+- [ ] **Step 6: Add tracing for the warn! call**
 
 ```bash
 cargo add tracing
 ```
 
-- [ ] **Step 6: Register the new modules in the app entry point**
+- [ ] **Step 7: Register the new modules in the app entry point**
 
 Open `src-tauri/src/main.rs` (or `src-tauri/src/lib.rs` — whichever holds the `tauri::Builder` call in this scaffold) and add near the top:
 
@@ -333,7 +308,7 @@ mod events;
 mod tools;
 ```
 
-- [ ] **Step 7: Run the full test suite and build**
+- [ ] **Step 8: Run the full test suite and build**
 
 ```bash
 cd ~/projects/netskills/src-tauri
@@ -343,12 +318,12 @@ cargo build
 
 Expected: tests pass, build succeeds with only "unused" warnings (stub modules aren't used yet — acceptable at this stage).
 
-- [ ] **Step 8: Commit**
+- [ ] **Step 9: Commit**
 
 ```bash
 cd ~/projects/netskills
 git add -A
-git commit -m "Add ToolRunner trait and streaming event helper"
+git commit -m "Add tool module scaffolding and streaming event helper"
 ```
 
 ---
@@ -3529,7 +3504,7 @@ git commit -m "Add README and complete v1 smoke test"
 
 Spec coverage check against `docs/superpowers/specs/2026-08-31-netskills-design.md`:
 - §3 architecture table (all 7 tools + their implementation approach) → Tasks 8-14, one per row.
-- §3 Portability note (ToolRunner seam) → Task 3 defines the trait; each tool module lives independently behind it.
+- §3 Portability note (per-tool module boundary, `cfg`-gated later) → Task 3 declares the 7 tool submodules; each tool's own task (8-14) owns its module independently.
 - §3 missing-tool handling → Task 15.
 - §4 frontend stack, unified target bar, multi-panel dashboard, panel data model, streaming → Tasks 2, 4, 5, 6, and the streaming pattern used throughout Tasks 8-10.
 - §5 visual design system → Task 2.
@@ -3538,3 +3513,5 @@ Spec coverage check against `docs/superpowers/specs/2026-08-31-netskills-design.
 - §8 deferred items → deliberately absent from every task; none crept in.
 
 No placeholders remain — every step has real, complete code. Type/name consistency was checked across tasks (e.g. `Panel`/`ToolName`/`PanelStatus` defined once in Task 4 and reused verbatim in Tasks 5, 6, 8-15; `emit_line` from Task 3 used identically in Tasks 8-10; `PanelProcessRegistry` introduced in Task 15 matches the `tauri::State<'_, ...>` parameter added to the three streaming commands).
+
+**Pre-flight ruling (recorded before Task 1 dispatch):** the original draft of Task 3 introduced a `ToolRunner` trait described as "the seam every tool implements against," but no later task (8-14) ever implemented it — only a throwaway test double did. Ruling: dropped the trait; the real seam is the per-tool module boundary already used throughout (spec §3 amended to match — a trait implies runtime dispatch this single-platform-per-build app never needs). Cost if wrong: someone wants runtime tool-implementation swapping later and has to add a trait retroactively — low cost, additive change.
